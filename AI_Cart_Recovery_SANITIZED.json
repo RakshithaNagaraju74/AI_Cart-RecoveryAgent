@@ -1,0 +1,852 @@
+{
+  "name": "AI Cart Recovery",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cart-recovery",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -832,
+        -16
+      ],
+      "id": "6ae7224d-f714-4bc4-aeed-5ba660daa4a4",
+      "name": "Webhook",
+      "webhookId": "d47750ac-fe2d-447a-a0bb-d45cde27ee7d"
+    },
+    {
+      "parameters": {
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -288,
+        64
+      ],
+      "id": "f859d6cb-761e-4ecc-abeb-35cd75a6e0ff",
+      "name": "Basic LLM Chain",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        80
+      ],
+      "id": "700c6cb9-795a-4723-9d45-3408afc13e63",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "sbLZFzoXxnwQ7KmP",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.Email }}",
+        "subject": "={{ $json['AI Subject'] }}",
+        "message": "={{ $json['AI Message'] }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        688,
+        64
+      ],
+      "id": "2873e19f-0cec-4889-976e-7124a5ab2d6d",
+      "name": "Send a message",
+      "webhookId": "ee9493e2-c1da-4d87-a17e-60bc25d6b22e",
+      "alwaysOutputData": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "39jhZgbjFtl5chYG",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SECRET_HERE",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "Cart Items": "{{$json[\"cart\"].join(\", \")}}",
+            "AI Subject": "`{{$json[\"aiSubject\"]",
+            "AI Message": "`{{$json[\"aiMessage\"]",
+            "Status": "\"Pending\"",
+            "Timestamp": "{{ new Date().toISOString() }}",
+            "Name": "{{$json[\"name\"]}}",
+            "Email": "{{$json[\"email\"]}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Cart Items",
+              "displayName": "Cart Items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "AI Subject",
+              "displayName": "AI Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "AI Message",
+              "displayName": "AI Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        496,
+        64
+      ],
+      "id": "b7a1487b-589b-42ce-aa78-951bd8f5ae42",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "oKb8Gxf6stKQR1Hd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalItemsEmailFinal = $items(\"Email_Final\");\nconst originalItemsGroqInput = $items(\"Webhook\");\n\nreturn $input.all().map((item, index) => {\n  const emailFinalItem = originalItemsEmailFinal[index]?.json || {};\n  const groqInputItem = originalItemsGroqInput[index]?.json || {};\n\n  return {\n    json: {\n      Timestamp: emailFinalItem.Timestamp,\n      Email: emailFinalItem.Email || \"not found\",\n      Status: \"Sent\",\n      hasPurchased: groqInputItem.hasPurchased || \"false\"\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        64
+      ],
+      "id": "5787066a-2fd9-49d7-bdc3-7164216e3a42",
+      "name": "Code3"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SECRET_HERE",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Timestamp"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "AI Subject",
+              "displayName": "AI Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "AI Message",
+              "displayName": "AI Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "AI Speech Message",
+              "displayName": "AI Speech Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        1008,
+        64
+      ],
+      "id": "72014f32-6fb8-48a1-920a-250e814aac6a",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "oKb8Gxf6stKQR1Hd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.elevenlabs.io/v1/text-to-speech/iWNf11sz1GrUE4ppxTOL",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "xi-api-key",
+              "value": "YOUR_SECRET_HERE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{ $json[\"AI Speech Message\"] }}\",\n  \"model_id\": \"eleven_monolingual_v1\",\n  \"voice_settings\": {\n    \"stability\": 0.5,\n    \"similarity_boost\": 0.75\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        192,
+        240
+      ],
+      "id": "9748a643-6fe4-49c6-98e4-c3945c37d94e",
+      "name": "Eleven_labs voice"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const data = item.json;\n\n  // Extract name from message using regex (captures first word after \"Hi \")\n  const nameMatch = data.message.match(/(?:Hi|Hey|Hello)\\s+([A-Za-z]+)/i);\n  const name = nameMatch ? nameMatch[1] : \"Customer\";\n\n  return {\n    json: {\n      Name: name,\n      Email: data.Email,\n      \"AI Subject\": data.subject,\n      \"AI Message\": data.message,\n      \"AI Speech Message\":data.ai_speech_message,\n      Status: \"Pending\",\n      Timestamp: new Date().toISOString(),\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        64
+      ],
+      "id": "2f6e05f9-e989-42d9-abda-e44b7f16e1f2",
+      "name": "Email_Final"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.hasPurchased }}",
+                    "rightValue": "true",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "6fe74193-5c67-4c02-8d34-4d98564e4373"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b7d18362-6f0a-41d2-bc52-75321ec0f453",
+                    "leftValue": "={{ $json.body.hasPurchased }}",
+                    "rightValue": "false",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -656,
+        -16
+      ],
+      "id": "dc480b01-0f05-4800-ac5f-9101d02c4d68",
+      "name": "Switch"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -176
+      ],
+      "id": "06aa7b3a-d70a-45df-81e2-10f214eb02d3",
+      "name": "true case"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "YOUR_SECRET_HERE",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "From",
+              "value": "+YOUR_PHONE_NUMBER"
+            },
+            {
+              "name": "To",
+              "value": "+YOUR_PHONE_NUMBER"
+            },
+            {
+              "name": "Url",
+              "value": "https://bazaar-viper-6043.twil.io/voice"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1808,
+        112
+      ],
+      "id": "b218fdf5-2918-43ba-adc2-2c785c4efdf4",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "vjPYgEjvY7BBgvdd",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $json.text || \"\";\nlet parsed;\n\ntry {\n  let cleaned = raw.trim();\n  cleaned = cleaned.replace(/```(json)?/g, \"\").trim();\n\n  const firstBrace = cleaned.indexOf(\"{\");\n  let lastBrace = cleaned.lastIndexOf(\"}\");\n  if (firstBrace === -1) {\n    throw new Error(\"No JSON opening brace found in LLM output\");\n  }\n  if (lastBrace === -1) {\n    // Fix missing closing brace by appending one\n    cleaned += \"}\";\n    lastBrace = cleaned.length - 1;\n  }\n  cleaned = cleaned.substring(firstBrace, lastBrace + 1);\n\n  // Fix unbalanced braces by adding missing closing braces\n  const openBraces = (cleaned.match(/{/g) || []).length;\n  const closeBraces = (cleaned.match(/}/g) || []).length;\n  if (openBraces > closeBraces) {\n    cleaned += \"}\".repeat(openBraces - closeBraces);\n  }\n\n  cleaned = cleaned.replace(/,\\s*}/g, \"}\").replace(/,\\s*]/g, \"]\");\n\n  parsed = JSON.parse(cleaned);\n\n  if (typeof parsed === \"string\") {\n    parsed = JSON.parse(parsed);\n  }\n} catch (e) {\n  return [\n    {\n      json: {\n        error: \"Failed to parse JSON from LLM\",\n        errorMessage: e.message,\n        message: raw,\n      },\n    },\n  ];\n}\n\nconst subject = parsed.subject || \"No Subject\";\nconst message = parsed.message || \"No Message\";\nconst Email = parsed.email || parsed.email || \"fallback@example.com\";\nconst ai_speech_message = parsed.ai_speech_message || \"Sorry, I am unable to function.\";\n\nreturn [\n  {\n    json: {\n      subject,\n      message,\n      ai_speech_message,\n      Email,\n    },\n  },\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        64
+      ],
+      "id": "724200d9-4243-4d64-913b-203c451a08b2",
+      "name": "Email_start"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.purchased }}",
+                    "rightValue": "true",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "6fe74193-5c67-4c02-8d34-4d98564e4373"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b7d18362-6f0a-41d2-bc52-75321ec0f453",
+                    "leftValue": "={{ $json.purchased }}",
+                    "rightValue": "false",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1552,
+        64
+      ],
+      "id": "f5c5e341-ea01-4d33-bf29-d0bbbe26699a",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "url": "=http://localhost:3000/check-purchase/{{encodeURIComponent($json[\"Email\"])}}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1408,
+        64
+      ],
+      "id": "6b6a053a-ce78-41e9-bb95-e08675b8ae85",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const user = $json.body?.Name || \"Customer\";\nconst Email = $json.body?.Email || \"example@example.com\";\nconst cart = Array.isArray($json.body?.cart) ? $json.body.cart : [];\nconst emotion = $json.body?.emotion || \"neutral\";\nconst hasPurchased =$input.first().json.body.hasPurchased || \"false\"\nconst cartList = cart.join(\", \");\n\nconst chatInput = `\nYou are an API. Return only a JSON object. Do not explain anything. Do not wrap in code blocks. Do not say \"Here is\".\n\nReturn only this JSON format:\n{\n  \"subject\": \"...\",\n  \"message\": \"...\",\n  \"ai_speech_message\": \"...\",\n  \"email\": \"...\"\n}\n\nWrite a persuasive and energetic cart recovery email for the user \"${user}\" who left these items in their cart: ${cartList}.\n\nCart theme/emotion: ${emotion}\n\nGuidelines:\n- Subject: Short, catchy, and urgency-driven (e.g., \"Hurry!\", \"Almost Gone!\", \"Just One Click!\")\n- Message:\n  - Greet the user by name\n  - Mention the emotional theme of their cart (\"Your cart feels very ${emotion.toLowerCase()} today!\") in a fun or relatable way\n  - Highlight the cart items\n  - Create urgency with phrases like \u201cAlmost gone!\u201d, \u201cLast chance!\u201d, \u201cOnly a few left!\u201d\n  - Encourage immediate checkout with a friendly call-to-action\n  - Add the checkout link: https://example.com/checkout\n\nAlso generate a separate, short, natural-sounding speech message (ai_speech_message) that:\n- Sounds like a friendly voice reminder\n- Does NOT include URLs or phrases like \u201cClick the link\u201d\n- Keeps it casual and motivating\n- Focuses on reminding the user about the items and nudging them to return\n- Matches the cart\u2019s emotional vibe (e.g., stylish for \"fashion\", intense for \"fitness\", chill for \"home decor\")\n\nUse this email: ${Email}.\n\nReturn only raw JSON. No Markdown, no code block, no extra explanations.\n`;\n\nreturn {\n  json: {\n    chatInput,\n    Name: user,\n    Email: Email,\n    cart,\n    emotion,\n    hasPurchased\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        64
+      ],
+      "id": "3ebe90cb-8a74-4285-a12a-07e976132d61",
+      "name": "Groq_Input"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        -80
+      ],
+      "id": "f15940f2-956a-4ef5-8526-d2cc762151cd",
+      "name": "true case1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1216,
+        64
+      ],
+      "id": "f69cbc6c-9889-4615-b41b-ab4ca302d167",
+      "name": "Wait",
+      "webhookId": "2919ddcd-ab48-4431-bc6d-567a45889ee5"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        320,
+        -160
+      ],
+      "id": "db05ffc0-c6ca-4a72-800c-703a856f3d8a",
+      "name": "Merge"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Email_start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Code3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code3": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eleven_labs voice": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Email_Final": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "true case",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Groq_Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "true case": {
+      "main": [
+        []
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        []
+      ]
+    },
+    "Email_start": {
+      "main": [
+        [
+          {
+            "node": "Email_Final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "true case1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq_Input": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9710a095-743b-4455-baa6-05f6ebe565a2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_SECRET_HERE"
+  },
+  "id": "pVTTdAEUjva3LWDh",
+  "tags": []
+}
